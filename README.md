@@ -153,3 +153,36 @@ When you are done, end your CLI session:
 npx @1claw/cli@0.63.6 logout
 ```
 
+## Architecture
+
+```text
+Claude Desktop
+      |  MCP over stdio
+      v
+src/server.mjs ---- src/tools.mjs ----> OpenWeather / Gemini / JSONBin
+                          |
+                    src/vault.mjs ----> api.1claw.co
+                    (cache, masking,     (agent key -> JWT,
+                     request counter)     policy check, audit)
+```
+
+- **Secrets:** read on first use, cached in memory for 5 minutes, never written to disk. The SDK exchanges the agent key for a JWT and keeps it in memory.
+- **Masking:** all tool output and errors replace any secret value read so far with `****`.
+- **Logs:** go to stderr (stdout carries the MCP protocol) and contain tool names and outcomes only.
+- **Request counter:** printed at exit. It counts this process's calls to `api.1claw.co`, token exchange included. CLI commands are not counted.
+- **Gemini:** JSON output, retried only on 500 and 503, never on 429.
+- **URL safety:** `summarize_url` refuses non-web and private addresses, redirects included. It does not defend against DNS rebinding.
+- **No paid features:** Shroud is not used; Gemini is called directly.
+
+## Quota
+
+Check your plan's monthly limit. The 1Claw docs give new Free orgs 100 API calls a month; orgs created before 2026-11-17 keep 1,000 until 2027-01-01. A fresh server process costs 1 request for the token plus 1 per secret, then nothing until the 5 minute cache expires. Nothing polls.
+
+## Troubleshooting
+
+| Message | Fix |
+|---|---|
+| `Missing environment variables` | Fill in `.env` |
+| `HTTP 404 ... not found` | Secret path is misspelled or in another vault |
+| `The policy is too broad` | Delete extra policies for the agent |
+| `Gemini request failed with HTTP 503` | Google is overloaded. Run `npm run check-gemini` later |
