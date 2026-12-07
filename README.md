@@ -82,3 +82,74 @@ It starts the server, calls all four tools and expects the last one to be denied
 
 [SCREENSHOT: live test with 4 of 4 checks passed]
 
+## Claude Desktop
+
+Config file:
+
+- Linux: `~/.config/Claude/claude_desktop_config.json`
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+
+Add the `mcpServers` entry (keep any other settings already in the file), then restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "1claw-demo": {
+      "command": "/absolute/path/to/node",
+      "args": ["/absolute/path/to/1claw-mcp/src/server.mjs"]
+    }
+  }
+}
+```
+
+Use your own absolute paths (`which node` and `pwd`). No `env` block is needed: the server reads `.env` from the project folder.
+
+[SCREENSHOT: Claude Desktop calling get_weather]
+
+## The denied tool
+
+Ask Claude to run `read_forbidden_secret`. 1Claw answers HTTP 403:
+
+```text
+1Claw refused "api-keys/forbidden" (HTTP 403): Agent token scopes do not cover this secret path.
+... This token carries [api-keys/gemini, api-keys/jsonbin, api-keys/openweather].
+```
+
+The agent's token scopes are derived from its policies, so the three granted paths are all it can reach. If a policy is too broad, the tool reports that and still does not print the value.
+
+[SCREENSHOT: the denial in Claude Desktop]
+
+## Audit log
+
+Agent tokens cannot read the audit log (HTTP 403), so this uses your own CLI login and keeps only this agent's events:
+
+```bash
+npm run audit
+```
+
+Entries from a real live test with the three-path policy:
+
+```text
+2026-12-07T17:10:52.296002Z  secret.read      api-keys/jsonbin
+2026-12-07T17:10:49.884183Z  secret.read      api-keys/gemini
+2026-12-07T17:10:47.913284Z  secret.read      api-keys/openweather
+2026-12-07T17:10:47.013171Z  auth.agent_token
+```
+
+**The denied read left no entry here.** The 1Claw docs list a `policy.denied` action, but none showed up for this agent. A likely reason, not confirmed, is that the token scope check refuses the request before the policy engine runs. The proof of the denial is the HTTP 403 from the tool.
+
+For contrast, while the agent still had a `**` policy, the log recorded the read that should not have been possible:
+
+```text
+2026-12-07T17:03:47.924881Z  secret.read      api-keys/forbidden
+```
+
+[SCREENSHOT: audit output after the policy fix]
+
+When you are done, end your CLI session:
+
+```bash
+npx @1claw/cli@0.63.6 logout
+```
+
