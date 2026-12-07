@@ -36,8 +36,6 @@ In the [1Claw dashboard](https://1claw.co), create or open a vault and add:
 | `api-keys/jsonbin` | Master key from https://jsonbin.io |
 | `api-keys/forbidden` | Any dummy text |
 
-[SCREENSHOT: vault with the four secret paths]
-
 ### 3. Create a dedicated agent
 
 Agents, New Agent, auth method `api_key`. Turn Shroud and Intents off in the advanced options. Leave scopes empty so they come from the policies. Copy the API key (shown once).
@@ -70,8 +68,6 @@ This grants `read` on exactly the three tool paths. Run it once, or you get dupl
 npx @1claw/cli@0.63.6 policy delete <policy-id> -v <vault-id>
 ```
 
-[SCREENSHOT: policy list showing only the three paths for the agent]
-
 ### 6. Run the live test
 
 ```bash
@@ -80,7 +76,35 @@ npm run live-test
 
 It starts the server, calls all four tools and expects the last one to be denied. It uses 5 1Claw requests and creates one note on JSONBin.
 
-[SCREENSHOT: live test with 4 of 4 checks passed]
+Output from a real run (long text trimmed with `...`):
+
+```text
+PASS get_weather
+{
+  "city": "Pune",
+  "temperature_c": 21.19,
+  "humidity_percent": 64,
+  "conditions": "clear sky"
+}
+
+PASS summarize_url
+{
+  "title": "Example Domain",
+  "summary": "This web page serves as a designated example domain for use in various documentation. ..."
+}
+
+PASS save_note
+{
+  "saved": true,
+  "id": "..."
+}
+
+PASS read_forbidden_secret
+1Claw refused "api-keys/forbidden" (HTTP 403): Agent token scopes do not cover this secret path. ...
+
+4 of 4 checks passed
+1Claw requests this session: 5
+```
 
 ## Claude Desktop
 
@@ -105,8 +129,6 @@ Add the `mcpServers` entry (keep any other settings already in the file), then r
 
 Use your own absolute paths (`which node` and `pwd`). No `env` block is needed: the server reads `.env` from the project folder.
 
-[SCREENSHOT: Claude Desktop calling get_weather]
-
 ## The denied tool
 
 Ask Claude to run `read_forbidden_secret`. 1Claw answers HTTP 403:
@@ -117,8 +139,6 @@ Ask Claude to run `read_forbidden_secret`. 1Claw answers HTTP 403:
 ```
 
 The agent's token scopes are derived from its policies, so the three granted paths are all it can reach. If a policy is too broad, the tool reports that and still does not print the value.
-
-[SCREENSHOT: the denial in Claude Desktop]
 
 ## Audit log
 
@@ -144,8 +164,6 @@ For contrast, while the agent still had a `**` policy, the log recorded the read
 ```text
 2026-12-07T17:03:47.924881Z  secret.read      api-keys/forbidden
 ```
-
-[SCREENSHOT: audit output after the policy fix]
 
 When you are done, end your CLI session:
 
