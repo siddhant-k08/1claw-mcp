@@ -1,0 +1,22 @@
+{
+  "name": "1claw-mcp-demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "live-test": "node scripts/live-test.mjs",
+    "check-gemini": "node scripts/check-gemini.mjs",
+    "audit": "npx @1claw/cli@0.63.6 audit list --limit 50 --json | node scripts/audit.mjs",
+    "setup-policy": "bash scripts/setup-policy.sh"
+  },
+  "dependencies": {
+    "@1claw/sdk": "^0.63.14",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}
